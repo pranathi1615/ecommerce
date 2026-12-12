@@ -1,38 +1,55 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useStore } from "../store";
 
-const LOGO =
-  "https://www.shutterstock.com/shutterstock/photos/2040138269/display_1500/stock-vector-tech-store-logo-vector-store-with-tech-element-logo-design-template-2040138269.jpg";
-
-function Navbar({ cartCount }) {
-  // State for the mobile menu: true = open, false = closed
+function Navbar() {
+  const { cartCount, user } = useStore();
+  const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
+    setMenuOpen(false);
+  };
 
   return (
-    <nav className="navbar">
-      <a className="navbar-brand" href="#">
-        <img src={LOGO} className="logo" alt="Tech etc logo" />
-      </a>
-
-      <button
-        className="navbar-toggler"
-        aria-label="Toggle navigation"
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen(!menuOpen)}
-      >
-        <i className={menuOpen ? "fas fa-times" : "fas fa-bars"}></i>
-      </button>
-
-      <div className={`nav-links ${menuOpen ? "open" : ""}`}>
-        <a className="nav-link" href="https://homewebin.ccbp.tech/">Home</a>
-        <a className="nav-link" href="https://website1210.ccbp.tech/">Products</a>
-        <a className="nav-link" href="https://contact1210.ccbp.tech/">Contact</a>
-        <a className="nav-link" href="https://about1210.ccbp.tech/">About Us</a>
-        <a className="nav-link active" href="#" aria-label={`Cart, ${cartCount} items`}>
-          <i className="fa fa-shopping-bag"></i>
-          <span className="cart-badge">{cartCount}</span>
-        </a>
+    <header className="market-header">
+      <div className="market-header-main">
+        <button
+          type="button"
+          className="market-mobile-menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >{menuOpen ? "×" : "☰"}</button>
+        <Link className="market-brand" to="/" aria-label="Gadget Store home"><span className="brand-mark">G<span>.</span></span><span className="brand-name">GADGET STORE</span></Link>
+        <form className="market-search" role="search" onSubmit={handleSearch}>
+          <span aria-hidden="true">⌕</span>
+          <input type="search" placeholder="Search for laptops, audio, accessories…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search products" />
+          <button type="submit">Search</button>
+        </form>
+        <nav className={`market-actions ${menuOpen ? "open" : ""}`} aria-label="Account and cart">
+          <Link className="market-account-link" to={user ? "/account" : "/login"} onClick={() => setMenuOpen(false)}>
+            <span className="account-link-icon">{user ? user.name.slice(0, 1).toUpperCase() : "♙"}</span>
+            <span>{user ? user.name.split(" ")[0] : "Sign in"}</span>
+          </Link>
+          <Link className="market-cart-link" to="/cart" aria-label={`Cart, ${cartCount} items`} onClick={() => setMenuOpen(false)}>
+            <span aria-hidden="true">▱</span><span>Cart</span><b>{cartCount}</b>
+          </Link>
+        </nav>
       </div>
-    </nav>
+      <div className={`market-category-nav ${menuOpen ? "open" : ""}`}>
+        <Link to="/search" onClick={() => setMenuOpen(false)}>Shop all</Link>
+        <Link to="/category/Computing" onClick={() => setMenuOpen(false)}>Computing</Link>
+        <Link to="/category/Audio" onClick={() => setMenuOpen(false)}>Audio</Link>
+        <Link to="/category/Desk%20setup" onClick={() => setMenuOpen(false)}>Desk setup</Link>
+        <Link to="/category/Accessories" onClick={() => setMenuOpen(false)}>Accessories</Link>
+        <span className="category-nav-promo">Thoughtful tech, delivered free over ₹5,000</span>
+        <Link className="nav-help-link" to="/account" onClick={() => setMenuOpen(false)}>Need help?</Link>
+      </div>
+    </header>
   );
 }
 

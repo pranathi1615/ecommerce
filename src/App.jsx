@@ -1,106 +1,65 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import CartItem from "./components/CartItem";
-import CartSummary from "./components/CartSummary";
 import Footer from "./components/Footer";
-import { initialCart, COUPONS } from "./data/products";
+import { StoreProvider, useStore } from "./store";
+import HomePage from "./pages/HomePage";
+import ProductListingPage from "./pages/ProductListingPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
+import CartPage from "./pages/CartPage";
+import AuthPage from "./pages/AuthPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import AccountPage from "./pages/AccountPage";
+import OrderPage from "./pages/OrderPage";
+import "./App.css";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function Storefront() {
+  const { error, setError, loading, user } = useStore();
+  return (
+    <div className="app-shell marketplace-shell">
+      <ScrollToTop />
+      <Navbar />
+      {error && (
+        <div className="global-feedback" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Dismiss error">×</button>
+        </div>
+      )}
+      <main className="market-main" aria-busy={loading}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<ProductListingPage />} />
+          <Route path="/category/:category" element={<ProductListingPage />} />
+          <Route path="/product/:productId" element={<ProductDetailPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/login" element={user ? <Navigate to="/account" replace /> : <AuthPage mode="login" />} />
+          <Route path="/register" element={user ? <Navigate to="/account" replace /> : <AuthPage mode="register" />} />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/orders/:orderId" element={<OrderPage />} />
+          <Route path="*" element={<div className="not-found"><span>404</span><h1>That page isn't here.</h1><a className="market-button" href="/">Back to storefront</a></div>} />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  );
+}
 
 function App() {
-  // ---- STATE: the single source of truth for the cart ----
-  const [cartItems, setCartItems] = useState(initialCart);
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-
-  // ---- DERIVED VALUES: calculated from state on every render ----
-  // (no separate state needed, so they can never go out of sync)
-  const cartCount = cartItems.reduce((sum, item) => sum + item.qty, 0);
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
-
-  let discount = 0;
-  if (appliedCoupon) {
-    discount =
-      appliedCoupon.type === "percent"
-        ? Math.round((subtotal * appliedCoupon.value) / 100)
-        : Math.min(appliedCoupon.value, subtotal);
-  }
-  const total = subtotal - discount;
-
-  // ---- HANDLERS ----
-  const handleQtyChange = (id, qty) => {
-    setCartItems((items) =>
-      items.map((item) => (item.id === id ? { ...item, qty } : item))
-    );
-  };
-
-  const handleRemove = (id) => {
-    setCartItems((items) => items.filter((item) => item.id !== id));
-  };
-
-  const handleApplyCoupon = (rawCode) => {
-    const code = rawCode.trim().toUpperCase();
-    const coupon = COUPONS[code];
-    if (!coupon) {
-      return { ok: false, message: "Invalid coupon code." };
-    }
-    setAppliedCoupon({ code, ...coupon });
-    return { ok: true, message: `Coupon ${code} applied: ${coupon.label}.` };
-  };
-
-  const handleCheckout = () => {
-    alert("Demo only: checkout would go to a payment page.");
-  };
-
   return (
-    <>
-      <Navbar cartCount={cartCount} />
-
-      <div className="bg-image">
-        <h2 className="spr">#CART_PAGE</h2>
-        <p className="spr2">cart page details</p>
-      </div>
-
-      <section id="cart" className="section-p1">
-        {cartItems.length === 0 ? (
-          <p className="empty">Your cart is empty. Add a laptop from Products to get started.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <td>Remove</td>
-                  <td>Image</td>
-                  <td>Product</td>
-                  <td>Price</td>
-                  <td>Quantity</td>
-                  <td>Subtotal</td>
-                </tr>
-              </thead>
-              <tbody>
-                {cartItems.map((item) => (
-                  <CartItem
-                    key={item.id}
-                    item={item}
-                    onQtyChange={handleQtyChange}
-                    onRemove={handleRemove}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <CartSummary
-        subtotal={subtotal}
-        discount={discount}
-        total={total}
-        appliedCoupon={appliedCoupon}
-        onApplyCoupon={handleApplyCoupon}
-        onCheckout={handleCheckout}
-        isEmpty={cartItems.length === 0}
-      />
-
-      <Footer />
-    </>
+    <BrowserRouter>
+      <StoreProvider>
+        <Storefront />
+      </StoreProvider>
+    </BrowserRouter>
   );
 }
 
